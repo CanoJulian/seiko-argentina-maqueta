@@ -1,7 +1,7 @@
 /**
- * <Snow> : nieve de temporada (inspirada en cartier.com).
+ * <Snow> : nieve de temporada sobre los banners del inicio (como los de seikousa.com en diciembre).
  * Se activa sola en diciembre (config.SNOW = "auto"), con ?nieve=1 para probarla.
- * - Canvas fijo que no bloquea clics.
+ * - Canvas dentro del hero, que no bloquea clics y se pausa cuando el hero no se ve.
  * - Se pausa con la pestaña oculta y no corre con "reducir movimiento".
  * - El visitante puede apagarla; la elección se recuerda en este navegador.
  */
@@ -23,15 +23,15 @@ window.SEIKO.ui.Snow = (() => {
     return new Date().getMonth() === 11; // diciembre
   }
 
-  let canvas, ctx, flakes = [], raf = 0, running = false, last = 0, w = 0, h = 0, dpr = 1;
-  const dark = matchMedia("(prefers-color-scheme: dark)");
+  let canvas, ctx, host, flakes = [], raf = 0, running = false, last = 0, w = 0, h = 0, dpr = 1;
+  let inView = true;
 
   function size() {
     dpr = Math.min(window.devicePixelRatio || 1, 2);
-    w = innerWidth; h = innerHeight;
+    w = host.clientWidth; h = host.clientHeight;
     canvas.width = w * dpr; canvas.height = h * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const target = Math.round(Math.min(140, (w * h) / 11000));
+    const target = Math.round(Math.min(110, (w * h) / 9000));
     while (flakes.length < target) flakes.push(make(true));
     flakes.length = target;
   }
@@ -55,8 +55,7 @@ window.SEIKO.ui.Snow = (() => {
     const dt = Math.min((t - (last || t)) / 1000, 0.05);
     last = t;
     ctx.clearRect(0, 0, w, h);
-    // En tema claro los copos llevan un tono azul grisáceo para verse sobre fondos blancos
-    const base = "255,255,255"; // el sitio es siempre oscuro
+    const base = "255,255,255";
     for (const f of flakes) {
       f.phase += f.freq * dt;
       f.y += f.vy * dt;
@@ -72,12 +71,12 @@ window.SEIKO.ui.Snow = (() => {
   }
 
   function start() {
-    if (running) return;
+    if (running || !inView) return;
     if (!canvas) {
       canvas = document.createElement("canvas");
       canvas.className = "snow";
       canvas.setAttribute("aria-hidden", "true");
-      document.body.appendChild(canvas);
+      host.appendChild(canvas);
       ctx = canvas.getContext("2d");
       addEventListener("resize", () => running && size());
     }
@@ -94,7 +93,8 @@ window.SEIKO.ui.Snow = (() => {
   }
 
   function init() {
-    if (!isSeason()) return;
+    host = document.querySelector(".hero");
+    if (!isSeason() || !host) return;
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const btn = document.querySelector(".snow-toggle");
     let on = !store.get() && !reduce;
@@ -114,6 +114,10 @@ window.SEIKO.ui.Snow = (() => {
       if (!on) return;
       document.hidden ? stop() : start();
     });
+    new IntersectionObserver(([e]) => {
+      inView = e.isIntersecting;
+      if (on) inView ? start() : stop();
+    }).observe(host);
     sync();
   }
 

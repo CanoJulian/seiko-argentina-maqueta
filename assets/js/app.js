@@ -5,6 +5,7 @@
   const { catalog, ui, config } = window.SEIKO;
   const $ = (sel, ctx = document) => ctx.querySelector(sel);
   const $$ = (sel, ctx = document) => [...ctx.querySelectorAll(sel)];
+  const esc = ui.esc;
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const [collections, watches, stores] = await Promise.all([
@@ -13,6 +14,12 @@
     catalog.getStores(),
   ]);
   const byCode = new Map(watches.map((w) => [w.code, w]));
+  const STYLE = window.SEIKO.COLLECTION_STYLE;
+  const img = (file) => config.IMAGE_BASE + file;
+  // Texto de la ficha de cada reloj, para el buscador y las categorías
+  const specText = (w) => (w.specs || []).flatMap((s) => s.rows.map((r) => `${r.label}: ${[].concat(r.value).join(", ")}`)).join(" | ");
+  const haystack = new Map(watches.map((w) => [w.code,
+    [w.code, ui.collectionName(w.collection), w.series, ...ui.specs(w), specText(w), ui.badge(w)?.label || ""].join(" ").toLowerCase()]));
 
   /* ---------- Links globales ---------- */
   $$("[data-link]").forEach((a) => (a.href = config.LINKS[a.dataset.link]));
@@ -21,268 +28,251 @@
   $$("[data-maps]").forEach((a) => (a.href = catalog.mapsUrl(config.BOUTIQUE.mapsQuery)));
   $("#year").textContent = new Date().getFullYear();
 
-  /* ---------- Nav: estado al scrollear (IntersectionObserver, sin scroll listeners) ---------- */
-  const nav = $(".nav");
-  new IntersectionObserver(([e]) => nav.classList.toggle("is-scrolled", !e.isIntersecting)).observe($("#top-sentinel"));
-
-  const menuBtn = $(".nav__toggle");
-  menuBtn.addEventListener("click", () => {
-    const open = nav.classList.toggle("is-open");
+  /* ---------- Menú del celular ---------- */
+  const drawer = $("#drawer");
+  const menuBtn = $(".header__menu");
+  const setMenu = (open) => {
+    drawer.hidden = !open;
     menuBtn.setAttribute("aria-expanded", open);
+    menuBtn.setAttribute("aria-label", open ? "Cerrar menú" : "Abrir menú");
+    menuBtn.querySelector("i").className = open ? "ph ph-x" : "ph ph-list";
+    document.body.classList.toggle("menu-open", open);
+  };
+  menuBtn.addEventListener("click", () => setMenu(drawer.hidden));
+  $$("#drawer a").forEach((a) => a.addEventListener("click", () => setMenu(false)));
+  addEventListener("keydown", (e) => { if (e.key === "Escape" && !drawer.hidden) setMenu(false); });
+
+  /* ---------- Ficha de un reloj (cualquier [data-open]) ---------- */
+  document.addEventListener("click", (e) => {
+    const t = e.target.closest("[data-open]");
+    if (!t) return;
+    const w = byCode.get(t.dataset.open);
+    if (w) { e.preventDefault(); ui.WatchModal.open(w); }
   });
-  $$(".nav__links a").forEach((a) => a.addEventListener("click", () => {
-    nav.classList.remove("is-open");
-    menuBtn.setAttribute("aria-expanded", "false");
-  }));
 
-  /* ---------- Hero: modelo destacado rotativo ---------- */
-  const featured = window.SEIKO.FEATURED.map((c) => byCode.get(c)).filter(Boolean);
-  const stage = $(".hero__stage");
-  const thumbs = $(".hero__thumbs");
-  const caption = $(".hero__caption");
-  const spotInfo = $(".spotlight__info");
-  let current = 0;
-  let timer;
-
-  stage.innerHTML = featured.map((w, i) => `
-    <figure class="hero__slide ${i === 0 ? "is-active" : ""}" data-i="${i}">
-      ${ui.media(w, { eager: i === 0 })}
-    </figure>`).join("");
-  thumbs.innerHTML = featured.map((w, i) => `
-    <button type="button" class="hero__thumb ${i === 0 ? "is-active" : ""}" data-i="${i}" aria-label="Ver ${w.code}">
-      ${ui.media(w)}
-    </button>`).join("");
-
-  function showSlide(i) {
-    current = (i + featured.length) % featured.length;
-    $$(".hero__slide", stage).forEach((s, k) => s.classList.toggle("is-active", k === current));
-    $$(".hero__thumb", thumbs).forEach((t, k) => t.classList.toggle("is-active", k === current));
-    const w = featured[current];
-    caption.innerHTML = `<strong>${w.code}</strong> ${ui.collectionName(w.collection)} ${w.series}`;
-    caption.onclick = () => ui.WatchModal.open(w);
-    const b = ui.badge(w);
-    spotInfo.innerHTML = `
-      <div class="spotlight__model">
-        <p class="watch-card__line">${ui.esc(ui.collectionName(w.collection))} <span>${ui.esc(w.series)}</span></p>
-        <p class="spotlight__code">${ui.esc(w.code)}</p>
-        ${b ? `<span class="badge badge--inline ${b.cls}">${b.label}</span>` : ""}
-        <ul class="tags">${ui.specs(w).map((t) => `<li>${ui.esc(t)}</li>`).join("")}</ul>
-      </div>
-      <div class="spotlight__ctas">
-        <button type="button" class="btn btn--primary" data-spot-open>Ver detalle</button>
-        <a class="btn btn--ghost" href="${catalog.whatsappUrl(`Hola, quisiera consultar por el Seiko ${w.code}.`)}" target="_blank" rel="noopener"><i class="ph ph-whatsapp-logo"></i> Consultar</a>
-      </div>`;
-    spotInfo.querySelector("[data-spot-open]").onclick = () => ui.WatchModal.open(w);
+  /* ---------- Hero: carrusel de banners ---------- */
+  const track = $(".hero__track");
+  const dots = $(".hero__dots");
+  const slides = window.SEIKO.HERO_SLIDES.map((s, i) => {
+    const el = document.createElement("article");
+    el.className = "slide";
+    el.setAttribute("role", "group");
+    el.setAttribute("aria-roledescription", "banner");
+    el.setAttribute("aria-label", `${i + 1} de ${window.SEIKO.HERO_SLIDES.length}`);
+    if (s.type === "photo") {
+      el.classList.add("slide--photo", "slide--light");
+      el.innerHTML = `
+        <img class="slide__bg" src="${esc(s.image)}" alt="" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} />
+        <div class="slide__copy">
+          <p class="slide__kicker">${esc(s.kicker)}</p>
+          <h2 class="slide__title">${esc(s.title)}</h2>
+          <p class="slide__text">${esc(s.text)}</p>
+          <button type="button" class="slide__btn" data-open="${esc(s.open)}">${esc(s.cta)}</button>
+        </div>`;
+    } else {
+      const c = collections.find((x) => x.id === s.collection);
+      const st = STYLE[s.collection] || {};
+      el.classList.add(st.ink === "dark" ? "slide--dark" : "slide--light");
+      el.style.background = st.bg;
+      el.innerHTML = `
+        <img class="slide__watch" src="${esc(img(s.watch))}" alt="" loading="lazy" />
+        <div class="slide__copy">
+          <h2 class="slide__title slide__title--brand">${esc(c.name)}</h2>
+          <p class="slide__text">${esc(c.tagline)}</p>
+          <button type="button" class="slide__btn" data-tab="${esc(c.id)}">${esc(s.cta)}</button>
+        </div>`;
+    }
+    track.appendChild(el);
+    const dot = document.createElement("button");
+    dot.type = "button";
+    dot.setAttribute("role", "tab");
+    dot.setAttribute("aria-label", `Banner ${i + 1}`);
+    dot.addEventListener("click", () => { go(i); restart(); });
+    dots.appendChild(dot);
+    return el;
+  });
+  let current = 0, timer = 0, paused = reduceMotion;
+  function go(i) {
+    current = (i + slides.length) % slides.length;
+    slides.forEach((s, k) => {
+      s.classList.toggle("is-active", k === current);
+      s.setAttribute("aria-hidden", k !== current);
+      s.inert = k !== current;
+    });
+    [...dots.children].forEach((d, k) => d.setAttribute("aria-selected", k === current));
   }
-  let spotVisible = false;
-  function autoplay() {
+  const pauseBtn = $(".hero__pause");
+  function restart() {
     clearInterval(timer);
-    if (reduceMotion || !spotVisible) return;
-    timer = setInterval(() => showSlide(current + 1), 5200);
+    if (!paused) timer = setInterval(() => go(current + 1), 6000);
+    pauseBtn.setAttribute("aria-label", paused ? "Reproducir carrusel" : "Pausar carrusel");
+    pauseBtn.querySelector("i").className = paused ? "ph ph-play" : "ph ph-pause";
   }
-  new IntersectionObserver(([e]) => { spotVisible = e.isIntersecting; autoplay(); }, { threshold: 0.3 })
-    .observe($(".spotlight"));
-  thumbs.addEventListener("click", (e) => {
-    const b = e.target.closest(".hero__thumb");
-    if (!b) return;
-    showSlide(+b.dataset.i);
-    autoplay();
+  pauseBtn.addEventListener("click", () => { paused = !paused; restart(); });
+  // Deslizar con el dedo
+  let x0 = null;
+  track.addEventListener("pointerdown", (e) => (x0 = e.clientX));
+  track.addEventListener("pointerup", (e) => {
+    if (x0 === null) return;
+    const dx = e.clientX - x0; x0 = null;
+    if (Math.abs(dx) > 50) { go(current + (dx < 0 ? 1 : -1)); restart(); }
   });
-  stage.addEventListener("click", () => ui.WatchModal.open(featured[current]));
-  stage.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); ui.WatchModal.open(featured[current]); }
-  });
-  showSlide(0);
-  autoplay();
+  go(0); restart();
+  ui.Snow.init();
 
-  /* ---------- Colecciones: cuatro columnas ---------- */
-  const colList = $(".collections");
-  colList.innerHTML = collections.map((c) => {
-    const count = watches.filter((w) => w.collection === c.id).length;
-    return `
-      <li class="collection">
-        <span class="collection__img" aria-hidden="true"><img src="${config.IMAGE_BASE + c.hero}" alt="" loading="lazy" onerror="this.remove()"></span>
-        <h3 class="collection__name">${ui.esc(c.name)}</h3>
-        <p class="collection__tag">${ui.esc(c.tagline)}</p>
-        <p class="collection__count">${count} modelos</p>
-        <button type="button" class="pill pill--sm" data-tab="${c.id}">Ver colección</button>
-      </li>`;
-  }).join("");
+  /* ---------- Recomendados ---------- */
+  $(".recs__grid").innerHTML = window.SEIKO.RECOMMENDED.map((c) => byCode.get(c)).filter(Boolean).map((w) => `
+    <li>
+      <button type="button" class="rec" data-open="${esc(w.code)}">
+        <img src="${esc(catalog.imageUrl(w))}" alt="" loading="lazy" />
+        <span class="rec__col">${esc(ui.collectionName(w.collection))}</span>
+        <span class="rec__code">${esc(w.code)}</span>
+      </button>
+    </li>`).join("");
 
-  /* ---------- Catálogo: una colección a la vez, fila de cuatro relojes ---------- */
-  const rails = $(".rails");
-  const results = $(".catalog__results");
-  const grid = $(".catalog__grid");
-  const search = $("#search");
-  const resultCount = $(".catalog__count");
+  /* ---------- Relojes: pestañas, búsqueda, categoría y "Ver más" ---------- */
+  const PAGE = 8;
+  const tabsEl = $(".catalog__tabs");
+  const grid = $(".grid");
   const empty = $(".catalog__empty");
-  const tabsBox = $(".collection-tabs");
-  const catNote = $(".catalog__note");
-  const arrows = $$(".catalog__arrows .round-btn");
-  const openModel = (code) => ui.WatchModal.open(byCode.get(code));
-  const railById = {};
-  let activeId = null;
+  const count = $(".catalog__count");
+  const moreBtn = $("[data-more]");
+  const search = $("#search");
+  const filterBar = $(".catalog__filter");
+  const state = { tab: collections[0].id, q: "", cat: null, shown: PAGE };
 
-  collections.forEach((c) => {
-    const list = watches.filter((w) => w.collection === c.id);
-    if (!list.length) return;
-    const rail = ui.Rail(c, list, openModel);
-    rail.hidden = true;
-    rails.appendChild(rail);
-    railById[c.id] = rail;
-  });
-  tabsBox.innerHTML = collections.filter((c) => railById[c.id]).map((c) => `
-    <button type="button" class="ctab" role="tab" data-id="${c.id}" aria-selected="false">
-      ${ui.esc(c.name)} <span>${watches.filter((w) => w.collection === c.id).length}</span>
-    </button>`).join("");
+  tabsEl.innerHTML = collections.map((c) =>
+    `<button type="button" class="ctab" role="tab" data-c="${esc(c.id)}" aria-selected="false">${esc(c.name)}</button>`).join("") +
+    `<button type="button" class="ctab" role="tab" data-c="all" aria-selected="false">Todos</button>`;
+  const ctabs = $$(".ctab", tabsEl);
 
-  // Las flechas compartidas copian el estado (habilitado/deshabilitado) de las del carrusel activo
-  let mirror;
-  function syncArrows() {
-    const own = $$(".rail__btn", railById[activeId]);
-    arrows.forEach((a, i) => (a.disabled = !!own[i]?.disabled));
+  // Primero los modelos con foto y disponibles; los "próximamente" sin foto, al final
+  const rank = (w) => (w.image ? 0 : 2) + (w.status === "soon" ? 1 : 0);
+  const ordered = [...watches].sort((a, b) => rank(a) - rank(b));
+  function list() {
+    const q = state.q.trim().toLowerCase();
+    const cat = state.cat && window.SEIKO.CATEGORIES.find((c) => c.id === state.cat);
+    return ordered.filter((w) =>
+      (q || cat || state.tab === "all" || w.collection === state.tab) &&
+      (!q || q.split(/\s+/).every((word) => haystack.get(w.code).includes(word))) &&
+      (!cat || cat.test(w, specText(w))));
   }
-  function selectCollection(id, { focus = false } = {}) {
-    if (!railById[id]) return;
-    activeId = id;
-    const c = collections.find((x) => x.id === id);
-    Object.entries(railById).forEach(([k, r]) => (r.hidden = k !== id));
-    $$(".ctab", tabsBox).forEach((t) => t.setAttribute("aria-selected", t.dataset.id === id));
-    catNote.textContent = c.tagline;
-    const rail = railById[id];
-    rail.querySelector(".rail__track").scrollLeft = 0;
-    rail.classList.remove("is-animating"); void rail.offsetWidth; rail.classList.add("is-animating");
-    mirror?.disconnect();
-    mirror = new MutationObserver(syncArrows);
-    $$(".rail__btn", rail).forEach((b) => mirror.observe(b, { attributes: true, attributeFilter: ["disabled"] }));
-    syncArrows();
-    if (focus) $(`.ctab[data-id="${id}"]`, tabsBox).focus();
+  function render() {
+    const items = list();
+    const filtering = Boolean(state.q.trim() || state.cat);
+    ctabs.forEach((t) => t.setAttribute("aria-selected", !filtering && t.dataset.c === state.tab));
+    const frag = document.createDocumentFragment();
+    items.slice(0, state.shown).forEach((w) => frag.appendChild(ui.WatchCard(w)));
+    grid.replaceChildren(frag);
+    empty.hidden = items.length > 0;
+    count.textContent = `${items.length} ${items.length === 1 ? "reloj" : "relojes"}`;
+    moreBtn.parentElement.hidden = items.length <= state.shown;
+    moreBtn.textContent = `Ver más (${items.length - state.shown})`;
+    const cat = state.cat && window.SEIKO.CATEGORIES.find((c) => c.id === state.cat);
+    filterBar.hidden = !cat;
+    if (cat) filterBar.querySelector("span").textContent = cat.name;
   }
-  tabsBox.addEventListener("click", (e) => {
-    const t = e.target.closest(".ctab");
-    if (t) { clearSearch(); selectCollection(t.dataset.id); }
+  const scrollToCatalog = () => $("#relojes").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth" });
+  function selectTab(id, { scroll = false } = {}) {
+    Object.assign(state, { tab: id, q: "", cat: null, shown: PAGE });
+    search.value = "";
+    render();
+    if (scroll) scrollToCatalog();
+  }
+  ctabs.forEach((t) => t.addEventListener("click", () => selectTab(t.dataset.c)));
+  tabsEl.addEventListener("keydown", (e) => {
+    if (!["ArrowRight", "ArrowLeft"].includes(e.key)) return;
+    const i = ctabs.indexOf(document.activeElement);
+    if (i < 0) return;
+    const next = ctabs[(i + (e.key === "ArrowRight" ? 1 : -1) + ctabs.length) % ctabs.length];
+    next.focus(); next.click();
   });
-  tabsBox.addEventListener("keydown", (e) => {
-    const ids = $$(".ctab", tabsBox).map((t) => t.dataset.id);
-    const i = ids.indexOf(activeId);
-    const dir = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-    if (dir) { e.preventDefault(); selectCollection(ids[(i + dir + ids.length) % ids.length], { focus: true }); }
-  });
-  arrows.forEach((a) => a.addEventListener("click", () => {
-    const track = railById[activeId].querySelector(".rail__track");
-    track.scrollBy({ left: track.clientWidth * 0.75 * +a.dataset.dir, behavior: reduceMotion ? "auto" : "smooth" });
-  }));
-  selectCollection(Object.keys(railById)[0]);
-
-  // Botones que llevan a una colección (columnas, "Ver Prospex")
+  search.addEventListener("input", () => { Object.assign(state, { q: search.value, shown: PAGE }); render(); });
+  moreBtn.addEventListener("click", () => { state.shown += PAGE; render(); });
+  $("[data-clear-filter]").addEventListener("click", () => { state.cat = null; state.shown = PAGE; render(); });
+  // Botones de colección en cualquier parte del sitio
   document.addEventListener("click", (e) => {
     const t = e.target.closest("[data-tab]");
     if (!t) return;
-    clearSearch();
-    selectCollection(t.dataset.tab);
-    $("#catalogo").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+    e.preventDefault();
+    selectTab(t.dataset.tab, { scroll: true });
   });
-  // Botones que abren un modelo (referencia de la intro)
-  $$("[data-open]").forEach((b) => b.addEventListener("click", () => openModel(b.dataset.open)));
-
-  // Buscar reemplaza los carruseles por una grilla de resultados
-  function renderSearch(q) {
-    q = q.trim().toLowerCase();
-    if (!q) {
-      rails.hidden = false; results.hidden = true; empty.hidden = true;
-      $(".catalog__arrows").hidden = false;
-      return;
-    }
-    $(".catalog__arrows").hidden = true;
-    const list = watches
-      .filter((w) => [w.code, w.series, ui.collectionName(w.collection), ...ui.specs(w)].join(" ").toLowerCase().includes(q))
-      .sort((a, b) => (a.status === "soon") - (b.status === "soon"));
-    const frag = document.createDocumentFragment();
-    list.forEach((w, i) => frag.appendChild(ui.WatchCard(w, i)));
-    grid.replaceChildren(frag);
-    grid.classList.remove("is-animating");
-    void grid.offsetWidth;
-    grid.classList.add("is-animating");
-    resultCount.textContent = `${list.length} ${list.length === 1 ? "resultado" : "resultados"} para "${q}"`;
-    rails.hidden = true;
-    results.hidden = list.length === 0;
-    empty.hidden = list.length > 0;
-  }
-  function clearSearch() { search.value = ""; renderSearch(""); }
-
-  let debounce;
-  search.addEventListener("input", () => {
-    clearTimeout(debounce);
-    debounce = setTimeout(() => renderSearch(search.value), 140);
+  // Lupa de la cabecera
+  $("[data-search]").addEventListener("click", () => {
+    scrollToCatalog();
+    setTimeout(() => search.focus({ preventScroll: true }), reduceMotion ? 0 : 450);
   });
-  $(".catalog__reset").addEventListener("click", () => { clearSearch(); search.focus(); });
-  grid.addEventListener("click", (e) => {
-    const t = e.target.closest("[data-action='open']");
-    if (t) openModel(t.closest(".watch-card").dataset.code);
-  });
+  render();
 
+  /* ---------- Buscador de reloj (categorías) ---------- */
+  $(".finder__grid").innerHTML = window.SEIKO.CATEGORIES.map((c) => {
+    const n = watches.filter((w) => c.test(w, specText(w))).length;
+    return `
+      <li>
+        <button type="button" class="tile" data-cat="${esc(c.id)}">
+          <img src="${esc(img(c.watch))}" alt="" loading="lazy" />
+          <span class="tile__name">${esc(c.name)}</span>
+          <span class="tile__count">${n} ${n === 1 ? "modelo" : "modelos"}</span>
+        </button>
+      </li>`;
+  }).join("");
+  $$("[data-cat]").forEach((b) => b.addEventListener("click", () => {
+    Object.assign(state, { cat: b.dataset.cat, q: "", shown: PAGE });
+    search.value = "";
+    render();
+    scrollToCatalog();
+  }));
 
-  /* ---------- Sección de video: carga YouTube recién al tocar ---------- */
+  /* ---------- Colecciones ---------- */
+  $(".collections__grid").innerHTML = collections.map((c) => {
+    const st = STYLE[c.id] || {};
+    const n = watches.filter((w) => w.collection === c.id).length;
+    return `
+      <li>
+        <button type="button" class="coll ${st.ink === "dark" ? "coll--dark" : ""}" data-tab="${esc(c.id)}" style="background:${st.bg}">
+          <img src="${esc(img(c.hero))}" alt="" loading="lazy" />
+          <span class="coll__name">${esc(c.name)}</span>
+          <span class="coll__meta">${n} modelos <i class="ph ph-caret-right" aria-hidden="true"></i></span>
+        </button>
+      </li>`;
+  }).join("");
+  $("[data-footer-collections]").insertAdjacentHTML("beforeend",
+    collections.map((c) => `<a href="#relojes" data-tab="${esc(c.id)}">${esc(c.name)}</a>`).join(""));
+
+  /* ---------- Video (se carga recién al tocar "Reproducir") ---------- */
   const film = $(".film__frame");
-  if (film && config.VIDEO_ID) {
-    film.style.backgroundImage = `url(https://i.ytimg.com/vi/${config.VIDEO_ID}/hqdefault.jpg)`;
-    film.querySelector(".film__play").addEventListener("click", () => {
-      film.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${config.VIDEO_ID}?autoplay=1&rel=0"
-        title="Video de Seiko" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
-      film.classList.add("is-playing");
-      film.querySelector("iframe").focus();
-    }, { once: true });
-  }
-
-  /* ---------- Video del hero y nieve de temporada ---------- */
-  /* ---------- Hero 3D: el reloj se construye con el scroll ---------- */
-  const hero = $(".hero3d");
-  const stepsList = $(".hero3d__steps");
-  const heroParams = new URLSearchParams(location.search);
-  const heroMode = heroParams.get("hero") || config.HERO_MODE;
-  const heroSeconds = Number(heroParams.get("segundos")) || config.HERO_SECONDS;
-  const h3d = ui.Hero3D(hero, {
-    mode: heroMode, seconds: heroSeconds,
-    onStep(i, steps) {
-      if (!stepsList.children.length) {
-        stepsList.innerHTML = steps.slice(0, -1).map((s) => `<li>${ui.esc(s.label)}</li>`).join("");
-      }
-      [...stepsList.children].forEach((li, k) => {
-        li.classList.toggle("is-done", k < i);
-        li.classList.toggle("is-active", k === i);
-      });
-      hero.classList.toggle("is-building", i > 0);
-      hero.classList.toggle("is-final", i === steps.length - 1);
-    },
+  film.style.backgroundImage = `url("https://i.ytimg.com/vi/${config.VIDEO_ID}/hqdefault.jpg")`;
+  $(".film__play").addEventListener("click", () => {
+    film.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${config.VIDEO_ID}?autoplay=1&rel=0" title="Video de Seiko" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
+    film.querySelector("iframe").focus();
   });
-  if (h3d) hero.closest(".intro").classList.add("is-3d");
-  document.documentElement.classList.remove("h3d-pending");
-  ui.Snow.init();
 
   /* ---------- Puntos de venta ---------- */
-  const storeGrid = $(".stores__grid");
-  const tabs = $$(".tab");
+  const storeList = $(".stores__list");
+  const tiers = $$(".tier");
   const regionSel = $("#region");
   const storeState = { tier: "premium", region: "all" };
-
   function renderRegions() {
     const regions = [...new Set(stores.filter((s) => s.tier === storeState.tier).map((s) => s.region))];
     regionSel.innerHTML = `<option value="all">Todas las regiones</option>` +
-      regions.map((r) => `<option value="${ui.esc(r)}">${ui.esc(r)}</option>`).join("");
+      regions.map((r) => `<option value="${esc(r)}">${esc(r)}</option>`).join("");
     regionSel.value = "all";
     storeState.region = "all";
   }
   function renderStores() {
-    const list = stores.filter((s) => s.tier === storeState.tier && (storeState.region === "all" || s.region === storeState.region));
-    const frag = document.createDocumentFragment();
-    list.forEach((s, i) => frag.appendChild(ui.StoreCard(s, i)));
-    storeGrid.replaceChildren(frag);
-    storeGrid.classList.remove("is-animating");
-    void storeGrid.offsetWidth;
-    storeGrid.classList.add("is-animating");
+    const items = stores.filter((s) => s.tier === storeState.tier && (storeState.region === "all" || s.region === storeState.region));
+    storeList.innerHTML = items.map((s) => `
+      <li class="store">
+        <span class="store__city">${esc(s.city)}</span>
+        <span class="store__tag">${esc(s.region)}</span>
+        <span class="store__main"><strong>${esc(s.name)}</strong> ${esc(s.address)}</span>
+        <a class="store__map" href="${catalog.mapsUrl(`${s.name}, ${s.address}, ${s.city}, Argentina`)}" target="_blank" rel="noopener" aria-label="Ver ${esc(s.name)} en el mapa">
+          <i class="ph ph-map-pin" aria-hidden="true"></i>
+        </a>
+      </li>`).join("");
   }
-  tabs.forEach((t) => t.addEventListener("click", () => {
-    tabs.forEach((x) => x.setAttribute("aria-selected", x === t));
+  tiers.forEach((t) => t.addEventListener("click", () => {
+    tiers.forEach((x) => x.setAttribute("aria-selected", x === t));
     storeState.tier = t.dataset.tier;
     renderRegions();
     renderStores();
@@ -294,8 +284,8 @@
   /* ---------- Formulario de contacto -> WhatsApp ---------- */
   const modelSel = $("#c-model");
   modelSel.innerHTML = `<option value="">Consulta general</option>` + collections.map((c) => `
-    <optgroup label="${ui.esc(c.name)}">
-      ${watches.filter((w) => w.collection === c.id).map((w) => `<option>${w.code}</option>`).join("")}
+    <optgroup label="${esc(c.name)}">
+      ${watches.filter((w) => w.collection === c.id).map((w) => `<option>${esc(w.code)}</option>`).join("")}
     </optgroup>`).join("");
 
   const form = $("#contact-form");
@@ -317,31 +307,15 @@
   $$("#contact-form input, #contact-form textarea").forEach((f) =>
     f.addEventListener("input", () => f.closest(".field").classList.remove("has-error")));
 
-  /* ---------- Reveal on scroll ---------- */
-  const io = new IntersectionObserver((entries) => {
-    entries.forEach((e) => {
+  /* ---------- Aparición suave al entrar en pantalla ---------- */
+  if (!reduceMotion) {
+    const io = new IntersectionObserver((entries) => entries.forEach((e) => {
       if (e.isIntersecting) { e.target.classList.add("is-visible"); io.unobserve(e.target); }
+    }), { threshold: 0.12, rootMargin: "0px 0px -40px 0px" });
+    $$(".ttl, .recs__grid, .finder__grid, .collections__grid, .film, .more__tiles, .boutique__inner, .stores__inner").forEach((el) => {
+      el.classList.add("reveal");
+      io.observe(el);
     });
-  }, { threshold: 0.15, rootMargin: "0px 0px -40px 0px" });
-  $$("[data-reveal]").forEach((el) => io.observe(el));
-
-  /* ---------- Contador animado (1965) ---------- */
-  const counter = $("[data-count]");
-  if (counter) {
-    new IntersectionObserver(([e], obs) => {
-      if (!e.isIntersecting) return;
-      obs.disconnect();
-      const end = +counter.dataset.count;
-      if (reduceMotion) { counter.textContent = end; return; }
-      const start = end - 60, t0 = performance.now(), dur = 1400;
-      const tick = (t) => {
-        const p = Math.min((t - t0) / dur, 1);
-        const eased = 1 - Math.pow(1 - p, 4);
-        counter.textContent = Math.round(start + (end - start) * eased);
-        if (p < 1) requestAnimationFrame(tick);
-      };
-      requestAnimationFrame(tick);
-    }, { threshold: 0.6 }).observe(counter);
   }
 
   document.documentElement.classList.add("is-ready");

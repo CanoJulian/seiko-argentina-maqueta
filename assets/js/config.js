@@ -29,13 +29,7 @@ window.SEIKO.config = {
     youtube: "https://www.youtube.com/user/iloveSEIKO",
   },
 
-
-  // Armado 3D del inicio: "auto" = el primer scroll lo dispara y se arma solo;
-  // "scroll" = avanza a la par del scroll. Para comparar: ?hero=scroll o ?hero=auto en la URL.
-  HERO_MODE: "auto",
-  HERO_SECONDS: 5,
-
-  // Video del sitio original, en su propia sección (se carga al tocar "Reproducir")
+  // Video del sitio original, en "Más sobre Seiko" (se carga al tocar "Reproducir")
   VIDEO_ID: "vDOKPKhFSVY",
 
   // Nieve de temporada: "auto" = solo en diciembre. true = siempre, false = nunca.

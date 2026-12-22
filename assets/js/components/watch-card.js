@@ -1,5 +1,5 @@
 /**
- * <WatchCard> : componente reutilizable. Recibe un objeto watch y devuelve un <article>.
+ * <WatchCard> : componente reutilizable. Recibe un objeto watch y devuelve un <li>.
  * No sabe de filtros ni de layout: solo pinta un reloj.
  */
 window.SEIKO = window.SEIKO || {};
@@ -34,35 +34,30 @@ window.SEIKO.ui.media = (watch, { eager = false } = {}) => {
   if (!src) return placeholder;
   return `
     <img src="${esc(src)}" alt="Reloj Seiko ${esc(watch.code)}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async"
-         onload="this.parentElement.classList.add('is-loaded')"
          onerror="this.replaceWith(document.createRange().createContextualFragment(window.SEIKO.ui.media({image:null})));" />`;
 };
 
 /**
- * Card estilo Panzera: foto sobre el fondo oscuro, rótulo centrado en mayúsculas
- * (referencia / colección y línea / características) y un botón píldora.
+ * Ficha de catálogo (referencia: grilla de seikousa.com): foto sobre gris claro,
+ * etiqueta negra arriba a la izquierda, código y colección abajo, y el botón de especificaciones.
  */
-window.SEIKO.ui.WatchCard = (watch, index = 0) => {
-  const { esc, badge, specs, media, collectionName } = window.SEIKO.ui;
+window.SEIKO.ui.WatchCard = (watch) => {
+  const { esc, badge, media, collectionName } = window.SEIKO.ui;
   const b = badge(watch);
-  const line3 = specs(watch).slice(0, 2).join(" ");
-
-  const el = document.createElement("article");
-  el.className = "watch-card";
+  const el = document.createElement("li");
+  el.className = "card";
   el.dataset.code = watch.code;
-  el.style.setProperty("--i", Math.min(index, 12));
   el.innerHTML = `
-    <button class="watch-card__media" type="button" data-action="open" tabindex="-1" aria-hidden="true">
+    <button class="card__media" type="button" data-open="${esc(watch.code)}" tabindex="-1" aria-hidden="true">
+      ${b ? `<span class="badge ${b.cls}">${b.label}</span>` : ""}
       ${media(watch)}
     </button>
-    <div class="watch-card__body">
-      <p class="watch-card__badge ${b ? b.cls : ""}">${b ? b.label : ""}</p>
-      <h3 class="watch-card__label">
-        <span class="watch-card__code">${esc(watch.code)}</span>
-        <span>${esc(collectionName(watch.collection))} ${esc(watch.series)}</span>
-        ${line3 ? `<span>${esc(line3)}</span>` : ""}
-      </h3>
-      <button type="button" class="pill pill--sm" data-action="open" aria-label="Especificaciones del ${esc(watch.code)}">Especificaciones</button>
+    <div class="card__body">
+      <p class="card__line">${esc(collectionName(watch.collection))} <span>${esc(watch.series)}</span></p>
+      <h3 class="card__code">${esc(watch.code)}</h3>
+      <button type="button" class="card__btn" data-open="${esc(watch.code)}" aria-label="Especificaciones del ${esc(watch.code)}">
+        Especificaciones <i class="ph ph-arrow-right" aria-hidden="true"></i>
+      </button>
     </div>`;
   return el;
 };

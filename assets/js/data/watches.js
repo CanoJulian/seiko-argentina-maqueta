@@ -115,5 +115,3 @@ window.SEIKO.WATCHES = [
   w("SUR529", "discover", "Clásico", { movement: "Cuarzo", water: "10 bar", features: ["Caja pequeña"], image: "SUR529.webp" }),
 ];
 
-// Modelos destacados en el hero (por código)
-window.SEIKO.FEATURED = ["SPB511", "SPB405J1", "SSC957"];
