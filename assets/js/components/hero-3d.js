@@ -302,7 +302,7 @@ window.SEIKO.ui.Hero3D = (root, { onStep, mode = "auto", seconds = 9 } = {}) => 
   function frame(now) {
     requestAnimationFrame(frame);
     if (!visible || document.hidden) return;
-    readScroll(now);
+    readScroll(performance.now());   // misma base de tiempo que el disparo por rueda/tecla
     current += (target - current) * (auto ? 0.2 : 0.12);   // suavizado
     if (Math.abs(target - current) < 0.0004) current = target;
     pose(current, (now - t0) / 1000);
