@@ -11,7 +11,7 @@
  */
 window.SEIKO = window.SEIKO || {};
 
-window.SEIKO.ui.Hero3D = (root, { onStep } = {}) => {
+window.SEIKO.ui.Hero3D = (root, { onStep, mode = "auto", seconds = 9 } = {}) => {
   const T = window.THREE;
   const TEX = window.SEIKO.HERO_TEXTURES;
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -272,18 +272,38 @@ window.SEIKO.ui.Hero3D = (root, { onStep } = {}) => {
   new ResizeObserver(resize).observe(root); resize();
 
   const intro = root.closest(".intro");
-  function readScroll() {
+  const auto = mode === "auto";
+  // "scroll": el armado avanza a la par del scroll.
+  // "auto": el primer scroll lo dispara y después se arma solo, en `seconds` segundos.
+  let startedAt = null;
+  function readScroll(now) {
     const r = intro.getBoundingClientRect();
+    if (auto) {
+      if (startedAt === null && r.top < -2) startedAt = now;
+      target = startedAt === null ? 0 : Math.min(1, (now - startedAt) / (seconds * 1000));
+      return;
+    }
     const total = r.height - innerHeight;
     target = total > 0 ? Math.min(1, Math.max(0, -r.top / total)) : 0;
+  }
+  if (auto) {
+    // Si la página abre más abajo (recarga a mitad de página), el reloj ya está armado
+    const r0 = intro.getBoundingClientRect();
+    if (r0.bottom < innerHeight * 0.5) { startedAt = -Infinity; target = current = 1; }
+    // La rueda, el gesto o una tecla también lo disparan, aunque la página todavía no se haya movido
+    const kick = () => { if (startedAt === null) startedAt = performance.now(); };
+    addEventListener("wheel", (e) => e.deltaY > 0 && kick(), { passive: true });
+    addEventListener("touchmove", kick, { passive: true, once: true });
+    addEventListener("keydown", (e) => ["ArrowDown", "PageDown", " ", "End"].includes(e.key) && kick());
+    intro.classList.add("is-auto");
   }
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; }, { threshold: 0 }).observe(intro);
 
   function frame(now) {
     requestAnimationFrame(frame);
     if (!visible || document.hidden) return;
-    readScroll();
-    current += (target - current) * 0.12;          // suavizado del scroll
+    readScroll(now);
+    current += (target - current) * (auto ? 0.2 : 0.12);   // suavizado
     if (Math.abs(target - current) < 0.0004) current = target;
     pose(current, (now - t0) / 1000);
     renderer.render(scene, camera);

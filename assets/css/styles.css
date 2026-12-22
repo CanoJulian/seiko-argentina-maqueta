@@ -136,6 +136,8 @@ main, .footer { position: relative; z-index: 1; }
    ========================================================= */
 .intro { position: relative; z-index: 1; margin-top: calc(-1 * var(--nav-h)); }
 .intro.is-3d { height: 420dvh; }
+/* Modo automático: el armado corre solo, así que alcanza con un tramo corto fijo */
+.intro.is-3d.is-auto { height: 170dvh; }
 #top-sentinel { position: absolute; top: 8px; height: 8px; width: 1px; }
 .intro.is-3d #top-sentinel { top: 30dvh; }
 .hero3d {

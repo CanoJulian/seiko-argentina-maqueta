@@ -238,7 +238,9 @@
   /* ---------- Hero 3D: el reloj se construye con el scroll ---------- */
   const hero = $(".hero3d");
   const stepsList = $(".hero3d__steps");
+  const heroMode = new URLSearchParams(location.search).get("hero") || config.HERO_MODE;
   const h3d = ui.Hero3D(hero, {
+    mode: heroMode, seconds: config.HERO_SECONDS,
     onStep(i, steps) {
       if (!stepsList.children.length) {
         stepsList.innerHTML = steps.slice(0, -1).map((s) => `<li>${ui.esc(s.label)}</li>`).join("");

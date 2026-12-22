@@ -30,6 +30,11 @@ window.SEIKO.config = {
   },
 
 
+  // Armado 3D del inicio: "auto" = el primer scroll lo dispara y se arma solo;
+  // "scroll" = avanza a la par del scroll. Para comparar: ?hero=scroll o ?hero=auto en la URL.
+  HERO_MODE: "auto",
+  HERO_SECONDS: 9,
+
   // Video del sitio original, en su propia sección (se carga al tocar "Reproducir")
   VIDEO_ID: "vDOKPKhFSVY",
 
