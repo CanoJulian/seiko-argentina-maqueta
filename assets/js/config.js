@@ -12,8 +12,8 @@ window.SEIKO.config = {
   // Futuro endpoint del backend (ej: "/api"). Si es null se usan los datos locales.
   API_BASE: null,
 
-  WHATSAPP: "5491161981028",
-  PHONE_DISPLAY: "+54 9 11 6198-1028",
+  WHATSAPP: "5491169762399",
+  PHONE_DISPLAY: "+54 9 11 6976-2399",
 
   BOUTIQUE: {
     address: "San Martín 1103, CABA",
