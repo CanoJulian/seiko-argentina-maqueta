@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Maqueta de rediseño Seiko Argentina</title>
+  <meta name="description" content="Relojes Seiko en Argentina. Colecciones Prospex, Seiko 5 Sports, Presage y Discover More. Seiko Boutique en San Martín 1103, CABA." />
+  <meta name="theme-color" content="#07080c" />
+  <meta name="color-scheme" content="dark" />
+  <meta property="og:title" content="Relojes Seiko en Argentina" />
+  <meta property="og:description" content="Prospex, Seiko 5 Sports, Presage y Discover More. Boutique oficial en CABA." />
+  <meta property="og:image" content="https://seikoargentina.com.ar/productos/SPB511/SPB511J1.png" />
+  <link rel="icon" href="assets/img/brand/seiko-light.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/vendor/phosphor/style.css" />
+  <link rel="preload" as="image" href="assets/img/intro/dial.webp" />
+  <link rel="stylesheet" href="assets/css/styles.css" />
+  <script>
+    /* Oculta el reloj de respaldo hasta saber si arranca el armado 3D (evita verlo armado un instante) */
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("h3d-pending");
+  </script>
+</head>
+<body>
+  <a class="skip" href="#catalogo">Saltar al catálogo</a>
+
+  <header class="nav">
+    <div class="nav__inner">
+      <a href="#" class="nav__logo" aria-label="Seiko Argentina, inicio">
+        <img src="assets/img/brand/seiko-light.png" alt="Seiko, since 1881" width="125" height="36" />
+      </a>
+      <nav aria-label="Principal">
+        <ul class="nav__links">
+          <li><a href="#colecciones">Colecciones</a></li>
+          <li><a href="#catalogo">Catálogo</a></li>
+          <li><a href="#boutique">Boutique</a></li>
+          <li><a href="#puntos-de-venta">Puntos de venta</a></li>
+          <li><a data-link="service" target="_blank" rel="noopener">Servicio técnico</a></li>
+          <li class="nav__cta-mobile"><a href="#contacto">Contacto</a></li>
+        </ul>
+      </nav>
+      <a href="#contacto" class="pill nav__cta">Contacto</a>
+      <button class="nav__toggle round-btn" type="button" aria-label="Menú" aria-expanded="false"><i class="ph ph-list"></i></button>
+    </div>
+  </header>
+
+  <main>
+    <!-- INTRO: el Prospex SLA042J1 se construye en 3D mientras se scrollea -->
+    <div class="intro">
+      <div id="top-sentinel" aria-hidden="true"></div>
+      <section class="hero3d" aria-label="Seiko">
+        <canvas class="hero3d__canvas" aria-hidden="true"></canvas>
+
+        <!-- Respaldo sin WebGL o con "reducir movimiento": el reloj fijo -->
+        <div class="intro-watch" aria-hidden="true">
+          <div class="intro-watch__body">
+            <img class="intro-watch__dial" src="assets/img/intro/dial.webp" alt="" fetchpriority="high" />
+            <span class="intro-watch__hand"><img src="assets/img/intro/hour.webp" alt="" /></span>
+            <span class="intro-watch__hand"><img src="assets/img/intro/minute.webp" alt="" /></span>
+            <span class="intro-watch__hand"><img src="assets/img/intro/second.webp" alt="" /></span>
+          </div>
+        </div>
+
+        <div class="container hero3d__content">
+          <div class="hero3d__top">
+            <p class="hero3d__note">Prospex, Seiko 5 Sports, Presage y Discover More, con asesoramiento directo de la boutique.</p>
+          </div>
+          <h1>Precisión japonesa, desde 1881.</h1>
+          <div class="hero3d__ctas">
+            <a href="#catalogo" class="pill pill--solid">Ver catálogo</a>
+            <a href="#boutique" class="pill">Visitar boutique</a>
+          </div>
+        </div>
+
+        <!-- Pasos del armado (los completa el script) -->
+        <ol class="hero3d__steps" aria-hidden="true"></ol>
+
+        <div class="container hero3d__final">
+          <p class="hero3d__code">SLA042J1</p>
+          <p class="hero3d__spec">Prospex, Mar. Resistente a 1000 m.</p>
+          <button type="button" class="pill" data-open="SLA042J1">Ver ficha</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- COLECCIONES: cuatro columnas -->
+    <section id="colecciones" class="section">
+      <div class="container">
+        <div class="sec-head">
+          <h2 class="display">Cuatro líneas</h2>
+          <p class="sec-head__note">Del reloj de buceo profesional al automático de todos los días.</p>
+        </div>
+        <ul class="collections"></ul>
+      </div>
+    </section>
+
+    <!-- CATÁLOGO: una fila de cuatro relojes por colección, como la referencia -->
+    <section id="catalogo" class="section catalog">
+      <div class="container">
+        <div class="sec-head sec-head--catalog">
+          <h2 class="display">Colección</h2>
+          <p class="sec-head__note catalog__note"></p>
+          <div class="catalog__arrows">
+            <button type="button" class="round-btn" data-dir="-1" aria-label="Relojes anteriores"><i class="ph ph-caret-left"></i></button>
+            <button type="button" class="round-btn" data-dir="1" aria-label="Relojes siguientes"><i class="ph ph-caret-right"></i></button>
+          </div>
+        </div>
+
+        <div class="catalog__bar">
+          <div class="collection-tabs" role="tablist" aria-label="Colección"></div>
+          <label class="search">
+            <i class="ph ph-magnifying-glass" aria-hidden="true"></i>
+            <span class="sr-only">Buscar modelo</span>
+            <input id="search" type="search" placeholder="Buscar código o línea" autocomplete="off" />
+          </label>
+        </div>
+
+        <div class="rails"></div>
+
+        <div class="catalog__results" hidden>
+          <p class="catalog__count" aria-live="polite"></p>
+          <div class="catalog__grid"></div>
+        </div>
+
+        <div class="catalog__empty" hidden>
+          <h3>No encontramos ese modelo</h3>
+          <p>Probá con otro código o escribinos y lo buscamos por vos.</p>
+          <button type="button" class="pill catalog__reset">Limpiar búsqueda</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIDEO: el video del sitio original, se carga al tocar "Reproducir" -->
+    <section id="video" class="section">
+      <div class="container film">
+        <div class="sec-head">
+          <h2 class="display">En movimiento</h2>
+          <p class="sec-head__note">El video del sitio de Seiko Argentina.</p>
+        </div>
+        <div class="film__frame">
+          <button type="button" class="film__play" aria-label="Reproducir el video de Seiko"><i class="ph ph-play" aria-hidden="true"></i>Reproducir</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- DESTACADOS -->
+    <section class="section spotlight" aria-labelledby="spotlight-title">
+      <div class="container hero__grid">
+        <div class="spotlight__copy">
+          <h2 class="display display--md" id="spotlight-title">Modelos destacados</h2>
+          <div class="spotlight__info" aria-live="polite"></div>
+        </div>
+        <div class="hero__visual">
+          <div class="hero__disc" aria-hidden="true"></div>
+          <div class="hero__stage" role="button" tabindex="0" aria-label="Ver detalle del modelo destacado"></div>
+          <button type="button" class="hero__caption"></button>
+          <div class="hero__thumbs"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BUCEO -->
+    <section class="section" id="buceo">
+      <div class="container diver">
+        <div class="diver__copy">
+          <span class="diver__year" data-count="1965">1965</span>
+          <h2 class="display display--md">El verdadero reloj de buceo</h2>
+          <p>Ese año Seiko presentó el primer reloj de buceo hecho en Japón. Seis décadas de ingeniería después, la línea Prospex sigue siendo una referencia mundial en resistencia al agua.</p>
+          <button type="button" class="pill" data-tab="prospex">Ver Prospex</button>
+        </div>
+        <div class="diver__watch" aria-hidden="true">
+          <img src="assets/img/products/SPB501.webp" alt="" loading="lazy" />
+        </div>
+      </div>
+    </section>
+
+    <!-- BOUTIQUE -->
+    <section id="boutique" class="section">
+      <div class="container">
+        <div class="sec-head">
+          <h2 class="display">Buenos Aires</h2>
+          <p class="sec-head__note">La nueva boutique oficial de Seiko en Argentina.</p>
+        </div>
+        <div class="boutique">
+          <div class="boutique__map">
+            <iframe title="Mapa de la Seiko Boutique, San Martín 1103, CABA" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
+              src="https://www.google.com/maps?q=San+Mart%C3%ADn+1103,+CABA,+Argentina&output=embed"></iframe>
+          </div>
+          <dl class="facts">
+            <div><dt>Dirección</dt><dd>San Martín 1103, CABA</dd></div>
+            <div><dt>Horario</dt><dd>Lunes a viernes, 10:30 a 18 hs</dd></div>
+            <div><dt>Teléfono y WhatsApp</dt><dd><a data-wa target="_blank" rel="noopener"><span data-phone></span></a></dd></div>
+            <div class="facts__cta"><a class="pill pill--solid" data-maps target="_blank" rel="noopener">Cómo llegar</a></div>
+          </dl>
+        </div>
+      </div>
+    </section>
+
+    <!-- PUNTOS DE VENTA -->
+    <section id="puntos-de-venta" class="section stores">
+      <div class="container">
+        <div class="sec-head">
+          <h2 class="display">Distribuidores</h2>
+          <p class="sec-head__note">Locales oficiales de Seiko en Argentina.</p>
+        </div>
+        <div class="stores__bar">
+          <div class="tabs" role="tablist" aria-label="Tipo de distribuidor">
+            <button class="tab" role="tab" data-tier="premium" aria-selected="true">Seiko Premium Retailer</button>
+            <button class="tab" role="tab" data-tier="global" aria-selected="false">Global Brand Retailer</button>
+          </div>
+          <label class="select">
+            <span class="sr-only">Región</span>
+            <select id="region"></select>
+            <i class="ph ph-caret-down" aria-hidden="true"></i>
+          </label>
+        </div>
+        <div class="stores__grid" role="tabpanel"></div>
+      </div>
+    </section>
+
+    <!-- CONTACTO -->
+    <section id="contacto" class="section">
+      <div class="container">
+        <div class="sec-head">
+          <h2 class="display">Hablemos</h2>
+          <p class="sec-head__note">Consultá disponibilidad, precios o reservas. Te respondemos por WhatsApp.</p>
+        </div>
+        <div class="contact">
+          <ul class="contact__links">
+            <li><a data-wa target="_blank" rel="noopener"><span>WhatsApp</span><span data-phone></span></a></li>
+            <li><a data-link="service" target="_blank" rel="noopener"><span>Servicio técnico oficial</span><i class="ph ph-arrow-up-right" aria-hidden="true"></i></a></li>
+            <li><a data-link="recycling" target="_blank" rel="noopener"><span>Reciclaje responsable</span><i class="ph ph-arrow-up-right" aria-hidden="true"></i></a></li>
+            <li class="social">
+              <a data-link="instagram" target="_blank" rel="noopener" class="round-btn" aria-label="Instagram"><i class="ph ph-instagram-logo"></i></a>
+              <a data-link="facebook" target="_blank" rel="noopener" class="round-btn" aria-label="Facebook"><i class="ph ph-facebook-logo"></i></a>
+              <a data-link="youtube" target="_blank" rel="noopener" class="round-btn" aria-label="YouTube"><i class="ph ph-youtube-logo"></i></a>
+            </li>
+          </ul>
+          <form id="contact-form" class="form" novalidate>
+            <div class="field">
+              <label for="c-name">Nombre</label>
+              <input id="c-name" name="name" type="text" autocomplete="name" />
+              <p class="field__error">Contanos tu nombre.</p>
+            </div>
+            <div class="field">
+              <label for="c-model">Modelo de interés</label>
+              <div class="select select--block">
+                <select id="c-model" name="model"></select>
+                <i class="ph ph-caret-down" aria-hidden="true"></i>
+              </div>
+            </div>
+            <div class="field">
+              <label for="c-msg">Mensaje</label>
+              <textarea id="c-msg" name="message" rows="4"></textarea>
+              <p class="field__help">Se abre WhatsApp con tu mensaje listo para enviar.</p>
+              <p class="field__error">Escribí tu consulta.</p>
+            </div>
+            <button type="submit" class="pill pill--solid pill--block">Enviar por WhatsApp</button>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer__inner">
+      <img src="assets/img/brand/seiko-light.png" alt="Seiko, since 1881" width="105" height="30" class="footer__logo" />
+      <nav class="footer__links" aria-label="Pie de página">
+        <a data-link="service" target="_blank" rel="noopener">Servicio técnico</a>
+        <a data-link="recycling" target="_blank" rel="noopener">Reciclaje responsable</a>
+        <a href="#puntos-de-venta">Puntos de venta</a>
+      </nav>
+      <p class="footer__copy">© <span id="year"></span> Seiko Argentina</p>
+    </div>
+  </footer>
+
+  <!-- Nieve de temporada (solo diciembre) -->
+  <button type="button" class="snow-toggle" aria-pressed="true" hidden>
+    <i class="ph ph-snowflake" aria-hidden="true"></i><span>Nieve</span>
+  </button>
+
+  <!-- Orden: config > datos > servicio > componentes > app -->
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/data/watches.js"></script>
+  <script src="assets/js/data/specs.js"></script>
+  <script src="assets/js/data/stores.js"></script>
+  <script src="assets/js/services/catalog.js"></script>
+  <script src="assets/js/components/watch-card.js"></script>
+  <script src="assets/js/components/watch-modal.js"></script>
+  <script src="assets/js/components/store-card.js"></script>
+  <script src="assets/js/components/rail.js"></script>
+  <script src="assets/vendor/three/three.min.js"></script>
+  <script src="assets/js/data/hero-textures.js"></script>
+  <script src="assets/js/components/hero-3d.js"></script>
+  <script src="assets/js/components/snow.js"></script>
+  <script src="assets/js/app.js"></script>
+  <script src="assets/js/demo.js"></script>
+</body>
+</html>
